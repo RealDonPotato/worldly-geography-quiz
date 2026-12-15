@@ -2,6 +2,12 @@ const TOTAL_SECONDS = 900;
 const svgNS = 'http://www.w3.org/2000/svg';
 const mapGroup = document.getElementById('countries');
 const labelsGroup = document.getElementById('labels');
+const worldMap = document.getElementById('worldMap');
+const worldViewTransform = document.getElementById('worldViewTransform');
+const zoomInButton = document.getElementById('zoomInButton');
+const zoomOutButton = document.getElementById('zoomOutButton');
+const zoomResetButton = document.getElementById('zoomResetButton');
+const zoomLevel = document.getElementById('zoomLevel');
 const europeGroup = document.getElementById('europeCountries');
 const oceaniaGroup = document.getElementById('oceaniaCountries');
 const europeLabelsGroup = document.getElementById('europeLabels');
@@ -17,6 +23,18 @@ let features = [];
 let running = false;
 let remaining = TOTAL_SECONDS;
 let clock = null;
+let gameStartedAt = 0;
+let mapRenderFrame = null;
+const leaderboardStorageKey = 'worldly-geography-leaderboard-v1';
+let leaderboardEntries = readLeaderboard();
+const mapCenter = { x: 600, y: 310 };
+const minMapZoom = 1;
+const maxMapZoom = 8;
+let mapZoom = 1;
+let mapPanX = 0;
+let mapPanY = 0;
+let activeMapPointer = null;
+let lastMapPointer = null;
 
 const aliasesByCode = {
   USA: ['United States', 'US', 'America'],
@@ -137,6 +155,89 @@ function drawLayer(group, projector, region = null) {
     group.appendChild(path);
   });
 }
+function clampMapPan() {
+  const maxX = mapCenter.x * (mapZoom - 1);
+  const maxY = mapCenter.y * (mapZoom - 1);
+  mapPanX = Math.max(-maxX, Math.min(maxX, mapPanX));
+  mapPanY = Math.max(-maxY, Math.min(maxY, mapPanY));
+}
+function updateMapZoomControls() {
+  zoomLevel.value = `${Math.round(mapZoom * 100)}%`;
+  zoomLevel.textContent = zoomLevel.value;
+  zoomOutButton.disabled = mapZoom <= minMapZoom;
+  zoomInButton.disabled = mapZoom >= maxMapZoom;
+  zoomResetButton.disabled = mapZoom === minMapZoom && mapPanX === 0 && mapPanY === 0;
+}
+function applyMapTransform() {
+  if (mapRenderFrame !== null) return;
+  mapRenderFrame = requestAnimationFrame(() => {
+    mapRenderFrame = null;
+    clampMapPan();
+    worldViewTransform.setAttribute('transform',
+      `translate(${mapPanX} ${mapPanY}) translate(${mapCenter.x} ${mapCenter.y}) scale(${mapZoom}) translate(${-mapCenter.x} ${-mapCenter.y})`);
+    updateMapZoomControls();
+  });
+}
+function setMapZoom(nextZoom, anchor = mapCenter) {
+  const clampedZoom = Math.max(minMapZoom, Math.min(maxMapZoom, nextZoom));
+  if (clampedZoom === mapZoom) return;
+  mapPanX += (mapZoom - clampedZoom) * (anchor.x - mapCenter.x);
+  mapPanY += (mapZoom - clampedZoom) * (anchor.y - mapCenter.y);
+  mapZoom = clampedZoom;
+  applyMapTransform();
+}
+function resetMapView() {
+  mapZoom = minMapZoom;
+  mapPanX = 0;
+  mapPanY = 0;
+  applyMapTransform();
+}
+function mapPointFromPointer(event) {
+  const matrix = worldMap.getScreenCTM();
+  if (!matrix) return null;
+  const point = worldMap.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  return point.matrixTransform(matrix.inverse());
+}
+worldMap.addEventListener('wheel', event => {
+  const anchor = mapPointFromPointer(event);
+  if (!anchor) return;
+  const nextZoom = Math.max(minMapZoom, Math.min(maxMapZoom, mapZoom * Math.exp(-event.deltaY * 0.0015)));
+  if (nextZoom === mapZoom) return;
+  event.preventDefault();
+  setMapZoom(nextZoom, anchor);
+}, { passive: false });
+worldMap.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || mapZoom <= minMapZoom) return;
+  const point = mapPointFromPointer(event);
+  if (!point) return;
+  activeMapPointer = event.pointerId;
+  lastMapPointer = point;
+  worldMap.setPointerCapture(event.pointerId);
+  worldMap.classList.add('is-panning');
+  event.preventDefault();
+});
+worldMap.addEventListener('pointermove', event => {
+  if (event.pointerId !== activeMapPointer) return;
+  const point = mapPointFromPointer(event);
+  if (!point) return;
+  mapPanX += (point.x - lastMapPointer.x) / mapZoom;
+  mapPanY += (point.y - lastMapPointer.y) / mapZoom;
+  lastMapPointer = point;
+  applyMapTransform();
+});
+function finishMapPan(event) {
+  if (event.pointerId !== activeMapPointer) return;
+  activeMapPointer = null;
+  lastMapPointer = null;
+  worldMap.classList.remove('is-panning');
+}
+worldMap.addEventListener('pointerup', finishMapPan);
+worldMap.addEventListener('pointercancel', finishMapPan);
+zoomInButton.addEventListener('click', () => setMapZoom(mapZoom * 1.25));
+zoomOutButton.addEventListener('click', () => setMapZoom(mapZoom / 1.25));
+zoomResetButton.addEventListener('click', resetMapView);
 function drawMap(data) {
   byAnswer.clear(); fuzzyAnswers.length = 0;
   features = data.features.filter(f => f.geometry && f.properties?.name);
@@ -160,7 +261,7 @@ function drawMap(data) {
   drawLayer(europeGroup, europeProjector, regions.europe);
   drawLayer(oceaniaGroup, oceaniaProjector, regions.oceania);
   document.getElementById('score').innerHTML = `0 <small>/ ${answerCount()}</small>`;
-  document.getElementById('loading').hidden = true; updateProgress();
+  document.getElementById('loading').hidden = true; updateProgress(); applyMapTransform();
 }
 function answerCount() { return features.filter(f => f.playable).length; }
 function updateProgress() {
@@ -219,6 +320,43 @@ function addCountryLabel(group, feature, point, size) {
   group.appendChild(text);
 }
 function formatTime(s) { return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function formatElapsed(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}` : `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+function readLeaderboard() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(leaderboardStorageKey) || '[]');
+    return Array.isArray(saved) ? saved.filter(entry => Number.isFinite(entry.elapsedMs) && entry.completedAt) : [];
+  } catch { return []; }
+}
+function saveLeaderboardEntry(elapsedMs) {
+  const entry = { elapsedMs, mode: selectedMode(), completedAt: new Date().toISOString() };
+  leaderboardEntries.push(entry);
+  leaderboardEntries.sort((a, b) => a.elapsedMs - b.elapsedMs || a.completedAt.localeCompare(b.completedAt));
+  try { localStorage.setItem(leaderboardStorageKey, JSON.stringify(leaderboardEntries)); } catch {}
+  renderLeaderboard();
+  return entry;
+}
+function renderLeaderboard() {
+  const rows = document.getElementById('leaderboardRows');
+  const empty = document.getElementById('leaderboardEmpty');
+  rows.replaceChildren();
+  empty.hidden = leaderboardEntries.length > 0;
+  leaderboardEntries.forEach((entry, index) => {
+    const row = document.createElement('tr');
+    const rank = document.createElement('td'); rank.textContent = String(index + 1);
+    const mode = document.createElement('td'); mode.textContent = entry.mode === 'practice' ? 'Practice' : '15 minute';
+    const elapsed = document.createElement('td'); elapsed.textContent = formatElapsed(entry.elapsedMs); elapsed.className = 'leaderboard-time';
+    const completed = document.createElement('td');
+    const date = new Date(entry.completedAt);
+    completed.textContent = Number.isNaN(date.getTime()) ? 'Unknown date' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    row.append(rank, mode, elapsed, completed); rows.appendChild(row);
+  });
+}
 function selectedMode() { return document.querySelector('input[name="gameMode"]:checked').value; }
 function updateTimer() {
   const timed = selectedMode() === 'timed';
@@ -228,20 +366,28 @@ function updateTimer() {
 }
 function start() {
   if (running) return; running = true;
+  gameStartedAt = performance.now();
   document.getElementById('startButton').textContent = 'Game in progress'; document.getElementById('startButton').disabled = true;
   document.querySelectorAll('input[name="gameMode"]').forEach(radio => { radio.disabled = true; });
   input.disabled = false; submit.disabled = false; input.focus(); showFeedback('You’ve got this. Start typing!');
   if (selectedMode() === 'timed') clock = setInterval(() => { remaining--; updateTimer(); if (remaining <= 0) finish(false); }, 1000);
 }
 function finish(won) {
+  const elapsedMs = Math.max(0, Math.round(performance.now() - gameStartedAt));
   running = false; clearInterval(clock); input.disabled = true; submit.disabled = true;
   document.querySelector('.result-kicker').textContent = won ? 'ALL COUNTRIES FOUND' : 'TIME’S UP';
   document.getElementById('resultTitle').textContent = won ? 'Every country found!' : 'Nice work.';
-  document.getElementById('resultText').textContent = `You named ${guessed.size} of ${answerCount()} countries.`;
+  document.getElementById('resultText').textContent = won
+    ? `You found all ${answerCount()} countries in ${formatElapsed(elapsedMs)}.`
+    : `You named ${guessed.size} of ${answerCount()} countries.`;
+  const resultLeaderboardButton = document.getElementById('viewLeaderboardFromResult');
+  resultLeaderboardButton.hidden = !won;
+  if (won) saveLeaderboardEntry(elapsedMs);
   document.getElementById('finishOverlay').hidden = false;
 }
 function reset() {
   clearInterval(clock); running = false; remaining = TOTAL_SECONDS; guessed.clear(); mapGroup.innerHTML = ''; labelsGroup.innerHTML = ''; europeGroup.innerHTML = ''; oceaniaGroup.innerHTML = ''; europeLabelsGroup.innerHTML = ''; oceaniaLabelsGroup.innerHTML = ''; byAnswer.clear(); fuzzyAnswers.length = 0;
+  resetMapView();
   document.getElementById('finishOverlay').hidden = true;
   document.getElementById('startButton').innerHTML = 'Start game <span aria-hidden="true">↗</span>'; document.getElementById('startButton').disabled = false;
   document.querySelectorAll('input[name="gameMode"]').forEach(radio => { radio.disabled = false; });
@@ -252,8 +398,21 @@ form.addEventListener('submit', e => { e.preventDefault(); if (running) guess(in
 document.getElementById('startButton').addEventListener('click', start);
 document.getElementById('resetButton').addEventListener('click', reset);
 document.getElementById('playAgain').addEventListener('click', reset);
+function openLeaderboard() {
+  renderLeaderboard();
+  document.getElementById('leaderboardOverlay').hidden = false;
+  document.getElementById('closeLeaderboard').focus();
+}
+function closeLeaderboard() { document.getElementById('leaderboardOverlay').hidden = true; }
+document.getElementById('leaderboardButton').addEventListener('click', openLeaderboard);
+document.getElementById('viewLeaderboardFromResult').addEventListener('click', openLeaderboard);
+document.getElementById('closeLeaderboard').addEventListener('click', closeLeaderboard);
+document.getElementById('leaderboardOverlay').addEventListener('click', event => { if (event.target.id === 'leaderboardOverlay') closeLeaderboard(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeLeaderboard(); });
 document.querySelectorAll('input[name="gameMode"]').forEach(radio => radio.addEventListener('change', updateTimer));
+renderLeaderboard();
 updateTimer();
+applyMapTransform();
 fetch('countries.geojson').then(r => { if (!r.ok) throw new Error('Could not load country map'); return r.json(); })
   .then(data => { window._countryData = data; drawMap(data); })
   .catch(() => { document.getElementById('loading').textContent = 'Map data could not load. Please reload the page.'; showFeedback('The country map could not be loaded.', 'bad'); });
