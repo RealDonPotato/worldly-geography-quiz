@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ed">
+  <title>Worldly — World Countries Quiz</title>
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><a class="brand" href="#"><span class="brand-mark">W</span><span>worldly</span></a><div class="top-note"><span class="live-dot"></span> Geography, at a glance</div></header>
+    <section class="intro"><div class="eyebrow">THE WORLD IS YOURS</div><h1>How many countries<br><em>can you name?</em></h1><p>Type a country. Find it on the map. See how far you get before the clock runs out.</p></section>
+    <section class="game" aria-label="World countries quiz">
+      <div class="gamebar">
+        <div class="stats">
+          <div class="stat"><span class="stat-label">COUNTRIES</span><strong id="score">0 <small>/ 0</small></strong></div>
+          <div class="stat timer-stat"><span id="timerLabel" class="stat-label">TIME LEFT</span><strong id="timer">15:00</strong></div>
+        </div>
+        <fieldset id="modePicker" class="mode-picker">
+          <legend>GAME MODE</legend>
+          <label><input type="radio" name="gameMode" value="timed" checked> 15 minute</label>
+          <label><input type="radio" name="gameMode" value="practice"> Practice</label>
+        </fieldset>
+        <button id="startButton" class="start-button">Start game <span aria-hidden="true">↗</span></button>
+      </div>
+      <form id="guessForm" class="guess-form" autocomplete="off"><span class="search-icon" aria-hidden="true">⌕</span><input id="guessInput" type="text" placeholder="Type a country name…" aria-label="Guess a country" autocapitalize="words" spellcheck="false" disabled><button id="submitButton" type="submit" disabled>Guess</button></form>
+      <div class="feedback-row"><p id="feedback" aria-live="polite">Press “Start game” when you’re ready.</p><span id="progressText">Ready when you are</span></div>
+      <div class="map-wrap">
+        <svg id="worldMap" viewBox="0 0 1200 620" role="img" aria-label="World map showing guessed countries in green"><rect x="0" y="0" width="1200" height="620" class="map-ocean"/><g id="countries"></g><g id="labels"></g></svg>
+        <div class="map-legend"><span><i class="swatch guessed"></i> Guessed</span><span><i class="swatch remaining"></i> To find</span><span><i class="swatch outside"></i> Outside quiz</span></div>
+        <section class="map-insets" aria-label="Magnified map insets">
+          <article class="map-inset europe-inset"><header>Europe <span>MAGNIFIED</span></header><svg id="europeMap" viewBox="0 0 720 440" role="img" aria-label="Magnified map of Europe"><rect width="720" height="440" class="map-ocean"/><g id="europeCountries"></g><g id="europeLabels"></g></svg></article>
+          <article class="map-inset oceania-inset"><header>Oceania <span>MAGNIFIED</span></header><svg id="oceaniaMap" viewBox="0 0 720 440" role="img" aria-label="Magnified map of Oceania"><rect width="720" height="440" class="map-ocean"/><g id="oceaniaCountries"></g><g id="oceaniaLabels"></g></svg></article>
+        </section>
+        <div id="loading" class="loading">Loading the map<span>…</span></div>
+      </div>
+      <div class="game-footer"><span><b>TIP</b> Abbreviations and slight spelling mistakes work too.</span><button id="resetButton" class="text-button" type="button">Reset game</button></div>
+    </section>
+    <footer class="site-footer"><span>Made for curious minds.</span><span>World map boundaries: Natural Earth via geo-countries</span></footer>
+  </main>
+  <div id="finishOverlay" class="overlay" hidden><div class="result-card"><div class="result-kicker">TIME’S UP</div><h2 id="resultTitle">Nice work.</h2><p id="resultText"></p><button id="playAgain" class="start-button">Play again <span aria-hidden="true">↗</span></button></div></div>
+  <script src="game.js"></script>
+</body>
+</html>
