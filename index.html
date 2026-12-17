@@ -22,15 +22,16 @@
       <div class="below"><div><strong>One map. 197 countries.</strong><p>Type a country name and watch the map come alive.</p></div><div class="progress"><div class="progress-track"><span id="progress-fill"></span></div><span id="progress-text">0% complete</span></div></div>
     </section>
     <section class="leaderboard-card" aria-labelledby="leaderboard-title">
-      <div class="leaderboard-heading"><div><div class="eyebrow">ATLAS / PLAY</div><h2 id="leaderboard-title">Leaderboard</h2><p>Fastest perfect runs on this device.</p></div><span class="leaderboard-badge">🏆 <span id="leaderboard-count">0</span> finishes</span></div>
+      <div class="leaderboard-heading"><div><div class="eyebrow">ATLAS / PLAY</div><h2 id="leaderboard-title">Leaderboard</h2><p id="leaderboard-subtitle">Fastest perfect runs from all players.</p></div><span class="leaderboard-badge">🏆 <span id="leaderboard-count">0</span> scores</span></div>
       <div class="leaderboard-table-wrap"><table class="leaderboard-table"><thead><tr><th>Date</th><th>Name</th><th>Time completed</th></tr></thead><tbody id="leaderboard-rows"><tr class="empty-row"><td colspan="3">Complete all 197 countries to add your first time.</td></tr></tbody></table></div>
-      <p class="leaderboard-note">Scores are saved in this browser on this device.</p>
+      <p class="leaderboard-note" id="leaderboard-note">Connecting to the shared leaderboard…</p>
     </section>
     <footer id="about"><span>ATLAS / PLAY</span><span>A little geography goes a long way.</span></footer>
   </main>
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-card"><button id="close-modal" class="close">×</button><div class="eyebrow">HOW TO PLAY</div><h2>Put the world on the map.</h2><ol><li>Type a country name in the answer box.</li><li>Correct answers appear in green on the map.</li><li>Find all 197 countries before the 15 minute timer ends.</li></ol><p>Use the map controls to show or hide location markers and country names.</p><button class="primary-btn" id="modal-ok">Got it</button></div></div>
   <script src="map-positions.js"></script>
   <script src="country-codes.js"></script>
+  <script src="leaderboard-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
