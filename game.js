@@ -1,4 +1,5 @@
 const TOTAL_SECONDS = 900;
+const AUTO_SUBMIT_DELAY = 200;
 const svgNS = 'http://www.w3.org/2000/svg';
 const mapGroup = document.getElementById('countries');
 const labelsGroup = document.getElementById('labels');
@@ -23,6 +24,7 @@ let features = [];
 let running = false;
 let remaining = TOTAL_SECONDS;
 let clock = null;
+let answerDebounce = null;
 let gameStartedAt = 0;
 let mapRenderFrame = null;
 const leaderboardStorageKey = 'worldly-geography-leaderboard-v1';
@@ -297,18 +299,39 @@ function resolveAnswer(key) {
   if (best > threshold || matches.size !== 1) return null;
   return { feature: [...matches][0], corrected: true };
 }
+function hasCompetingContinuation(key, feature) {
+  const code = feature.properties['ISO3166-1-Alpha-3'];
+  const explicitAlias = (aliasesByCode[code] || []).some(alias => norm(alias) === key);
+  if (explicitAlias) return false;
+  return features.some(candidate => candidate !== feature && candidate.playable && norm(candidate.properties.name).startsWith(key));
+}
+function autoSubmitTypedAnswer(raw) {
+  const key = norm(raw);
+  if (!key) return;
+  const result = resolveAnswer(key);
+  if (!result || hasCompetingContinuation(key, result.feature)) return;
+  guess(raw);
+}
+input.addEventListener('input', () => {
+  clearTimeout(answerDebounce);
+  if (!running || !input.value.trim()) return;
+  const typed = input.value;
+  answerDebounce = setTimeout(() => {
+    if (input.value === typed) autoSubmitTypedAnswer(typed);
+  }, AUTO_SUBMIT_DELAY);
+});
 function guess(raw) {
   const key = norm(raw); if (!key) return;
   const result = resolveAnswer(key);
   if (!result) { showFeedback('Not quite — try another country name.', 'bad'); return; }
   const f = result.feature, i = features.indexOf(f);
-  if (guessed.has(i)) { showFeedback(`${f.properties.name} is already on the map.`); return; }
+  if (guessed.has(i)) { showFeedback(`${f.properties.name} is already on the map.`); input.value = ''; input.focus(); return; }
   guessed.add(i);
   document.querySelectorAll(`[data-country-index="${i}"]`).forEach(path => path.classList.add('guessed'));
   addCountryLabel(labelsGroup, f, f._label, 13);
   if (coordinateInRegion(f.labelCoord, regions.europe)) addCountryLabel(europeLabelsGroup, f, pointObject(europeProjector(f.labelCoord)), 16);
   if (coordinateInRegion(f.labelCoord, regions.oceania)) addCountryLabel(oceaniaLabelsGroup, f, pointObject(oceaniaProjector(f.labelCoord)), 16);
-  showFeedback(result.corrected ? `Corrected to ${f.properties.name} — it’s on the map!` : `That’s it — ${f.properties.name} is on the map!`, 'good'); updateProgress(); input.value = '';
+  showFeedback(result.corrected ? `Corrected to ${f.properties.name} — it’s on the map!` : `That’s it — ${f.properties.name} is on the map!`, 'good'); updateProgress(); input.value = ''; input.focus();
   if (guessed.size === answerCount()) finish(true);
 }
 function pointObject([x, y]) { return { x, y }; }
@@ -394,7 +417,7 @@ function reset() {
   input.value = ''; input.disabled = true; submit.disabled = true; showFeedback('Press “Start game” when you’re ready.'); updateTimer();
   if (window._countryData) drawMap(window._countryData);
 }
-form.addEventListener('submit', e => { e.preventDefault(); if (running) guess(input.value); });
+form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(answerDebounce); if (running) guess(input.value); });
 document.getElementById('startButton').addEventListener('click', start);
 document.getElementById('resetButton').addEventListener('click', reset);
 document.getElementById('playAgain').addEventListener('click', reset);
