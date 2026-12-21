@@ -1,37 +1,54 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>World Atlas Challenge</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=marker-fix-2" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ed">
+  <title>Worldly — World Countries Quiz</title>
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#" aria-label="Atlas home"><span class="brand-mark">◎</span><span>atlas<span class="brand-light">/play</span></span></a><nav><a class="active" href="#game">Explore</a><a href="#about">About</a></nav><div class="top-right"><span class="live-dot"></span><span>GEOGRAPHY CHALLENGE</span></div></header>
-  <main class="shell" id="game">
-    <section class="intro"><div><div class="eyebrow">WORLD • MAP QUIZ</div><h1>Countries of the World</h1><p>Name every country you can before time runs out.</p></div><div class="high-score"><span class="trophy">✦</span><div><small>PERSONAL BEST</small><strong>—</strong></div></div></section>
-    <section class="game-card">
-      <div class="toolbar"><div class="input-wrap"><label for="answer">YOUR ANSWER</label><div class="input-row"><span class="search-icon">⌕</span><input id="answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a country name…" disabled><kbd>ENTER</kbd></div></div>
-        <div class="stats"><div class="stat"><span>FOUND</span><strong id="score">0 <i>/ 197</i></strong></div><div class="stat timer-stat"><span>TIME LEFT</span><strong id="timer">15:00</strong></div><button id="pause" class="icon-btn" aria-label="Pause" title="Pause" disabled>Ⅱ</button><button id="giveup" class="text-btn" disabled>Give up</button></div>
+  <main class="shell">
+    <header class="topbar"><a class="brand" href="#"><span class="brand-mark">W</span><span>worldly</span></a><div class="top-note"><span class="live-dot"></span> Geography, at a glance</div></header>
+    <section class="intro"><div class="eyebrow">THE WORLD IS YOURS</div><h1>How many countries<br><em>can you name?</em></h1><p>Type a country. Find it on the map. See how far you get before the clock runs out.</p></section>
+    <section class="game" aria-label="World countries quiz">
+      <div class="gamebar">
+        <div class="stats">
+          <div class="stat"><span class="stat-label">COUNTRIES</span><strong id="score">0 <small>/ 0</small></strong></div>
+          <div class="stat timer-stat"><span id="timerLabel" class="stat-label">TIME LEFT</span><strong id="timer">15:00</strong></div>
+        </div>
+        <fieldset id="modePicker" class="mode-picker">
+          <legend>GAME MODE</legend>
+          <label><input type="radio" name="gameMode" value="timed" checked> 15 minute</label>
+          <label><input type="radio" name="gameMode" value="practice"> Practice</label>
+        </fieldset>
+        <button id="startButton" class="start-button">Start game <span aria-hidden="true">↗</span></button>
       </div>
-      <div class="map-frame"><div class="map-heading"><div><b>World map</b><span id="map-caption">All countries are waiting to be found</span></div><div class="map-tools"><label class="switch-label"><input id="show-locations" type="checkbox" checked><span class="switch"></span> Locations</label><label class="switch-label"><input id="show-labels" type="checkbox"><span class="switch"></span> Names</label></div></div><div class="map-viewport" id="map-viewport"><img class="map-image" src="sporcle-world-map.jpg" alt="World map" width="900" height="599"><div id="marker-layer"></div><div id="map-message" class="map-message"><div class="globe">◎</div><h2>Ready to explore?</h2><p>Find all 197 countries on the map in 15 minutes.</p><button id="start" class="primary-btn">Start the challenge <span>→</span></button><button id="learn" class="learn-btn">How to play</button></div></div>
-      <div class="map-footer"><span><span class="legend-dot"></span> Unfound country <span class="legend-dot found"></span> Found</span><span>Projection: Robinson • 197 answers</span></div></div>
-      <div class="below"><div><strong>One map. 197 countries.</strong><p>Type a country name and watch the map come alive.</p></div><div class="progress"><div class="progress-track"><span id="progress-fill"></span></div><span id="progress-text">0% complete</span></div></div>
+      <form id="guessForm" class="guess-form" autocomplete="off"><span class="search-icon" aria-hidden="true">⌕</span><input id="guessInput" type="text" placeholder="Type a country name…" aria-label="Guess a country" autocapitalize="words" spellcheck="false" disabled><button id="submitButton" type="submit" disabled>Guess</button></form>
+      <div class="feedback-row"><p id="feedback" aria-live="polite">Press “Start game” when you’re ready.</p><span id="progressText">Ready when you are</span></div>
+      <div class="map-wrap">
+        <div class="world-canvas">
+          <svg id="worldMap" viewBox="0 0 1200 620" role="img" aria-label="World map showing guessed countries in green. Use the zoom buttons or mouse wheel to zoom, and drag to pan."><rect x="0" y="0" width="1200" height="620" class="map-ocean"/><g id="worldViewTransform"><g id="countries"></g><g id="labels"></g></g></svg>
+          <div class="map-zoom-controls" role="group" aria-label="Map zoom controls">
+            <button id="zoomOutButton" type="button" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+            <output id="zoomLevel" aria-live="polite">100%</output>
+            <button id="zoomInButton" type="button" aria-label="Zoom in" title="Zoom in" disabled>+</button>
+            <button id="zoomResetButton" type="button" title="Reset map view" disabled>Reset</button>
+          </div>
+        </div>
+        <div class="map-legend"><span><i class="swatch guessed"></i> Guessed</span><span><i class="swatch remaining"></i> To find</span><span><i class="swatch outside"></i> Outside quiz</span></div>
+        <section class="map-insets" aria-label="Magnified map insets">
+          <article class="map-inset europe-inset"><header>Europe <span>MAGNIFIED</span></header><svg id="europeMap" viewBox="0 0 720 440" role="img" aria-label="Magnified map of Europe"><rect width="720" height="440" class="map-ocean"/><g id="europeCountries"></g><g id="europeLabels"></g></svg></article>
+          <article class="map-inset oceania-inset"><header>Oceania <span>MAGNIFIED</span></header><svg id="oceaniaMap" viewBox="0 0 720 440" role="img" aria-label="Magnified map of Oceania"><rect width="720" height="440" class="map-ocean"/><g id="oceaniaCountries"></g><g id="oceaniaLabels"></g></svg></article>
+        </section>
+        <div id="loading" class="loading">Loading the map<span>…</span></div>
+      </div>
+      <div class="game-footer"><span><b>TIP</b> Abbreviations and slight spelling mistakes work too.</span><div class="footer-actions"><button id="leaderboardButton" class="text-button" type="button">Leaderboard</button><button id="resetButton" class="text-button" type="button">Reset game</button></div></div>
     </section>
-    <section class="leaderboard-card" aria-labelledby="leaderboard-title">
-      <div class="leaderboard-heading"><div><div class="eyebrow">ATLAS / PLAY</div><h2 id="leaderboard-title">Leaderboard</h2><p id="leaderboard-subtitle">Fastest perfect runs from all players.</p></div><span class="leaderboard-badge">🏆 <span id="leaderboard-count">0</span> scores</span></div>
-      <div class="leaderboard-table-wrap"><table class="leaderboard-table"><thead><tr><th>Date</th><th>Name</th><th>Time completed</th></tr></thead><tbody id="leaderboard-rows"><tr class="empty-row"><td colspan="3">Complete all 197 countries to add your first time.</td></tr></tbody></table></div>
-      <p class="leaderboard-note" id="leaderboard-note">Connecting to the shared leaderboard…</p>
-    </section>
-    <footer id="about"><span>ATLAS / PLAY</span><span>A little geography goes a long way.</span></footer>
+    <footer class="site-footer"><span>Made for curious minds.</span><span>World map boundaries: Natural Earth via geo-countries</span></footer>
   </main>
-  <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-card"><button id="close-modal" class="close">×</button><div class="eyebrow">HOW TO PLAY</div><h2>Put the world on the map.</h2><ol><li>Type a country name in the answer box.</li><li>Correct answers appear in green on the map.</li><li>Find all 197 countries before the 15 minute timer ends.</li></ol><p>Use the map controls to show or hide location markers and country names.</p><button class="primary-btn" id="modal-ok">Got it</button></div></div>
-  <script src="map-positions.js"></script>
-  <script src="country-codes.js"></script>
-  <script src="leaderboard-config.js"></script>
-  <script src="app.js?v=shared-leaderboard-1"></script>
+  <div id="finishOverlay" class="overlay" hidden><div class="result-card"><div class="result-kicker">TIME’S UP</div><h2 id="resultTitle">Nice work.</h2><p id="resultText"></p><button id="playAgain" class="start-button">Play again <span aria-hidden="true">↗</span></button><button id="viewLeaderboardFromResult" class="text-button result-leaderboard-link" type="button" hidden>View leaderboard</button></div></div>
+  <div id="leaderboardOverlay" class="overlay leaderboard-overlay" hidden><section class="leaderboard-card" role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle"><header class="leaderboard-heading"><div><div class="eyebrow">YOUR COMPLETED GAMES</div><h2 id="leaderboardTitle">Leaderboard</h2></div><button id="closeLeaderboard" class="leaderboard-close" type="button" aria-label="Close leaderboard">×</button></header><p class="leaderboard-note">Saved in this browser. Fastest completions appear first.</p><div class="leaderboard-table-wrap"><table class="leaderboard-table"><thead><tr><th>#</th><th>Mode</th><th>Time taken</th><th>Completed</th></tr></thead><tbody id="leaderboardRows"></tbody></table><p id="leaderboardEmpty" class="leaderboard-empty" hidden>Complete every country to add your first score.</p></div></section></div>
+  <script src="game.js?v=3"></script>
 </body>
 </html>
