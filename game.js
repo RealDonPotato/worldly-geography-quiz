@@ -9,9 +9,11 @@ const zoomOutButton = document.getElementById('zoomOutButton');
 const zoomResetButton = document.getElementById('zoomResetButton');
 const zoomLevel = document.getElementById('zoomLevel');
 const europeGroup = document.getElementById('europeCountries');
-const oceaniaGroup = document.getElementById('oceaniaCountries');
+const africaGroup = document.getElementById('africaCountries');
+const middleEastGroup = document.getElementById('middleEastCountries');
 const europeLabelsGroup = document.getElementById('europeLabels');
-const oceaniaLabelsGroup = document.getElementById('oceaniaLabels');
+const africaLabelsGroup = document.getElementById('africaLabels');
+const middleEastLabelsGroup = document.getElementById('middleEastLabels');
 const input = document.getElementById('guessInput');
 const form = document.getElementById('guessForm');
 const guessed = new Set();
@@ -71,7 +73,7 @@ function naturalEarthPoint(coord, centralMeridian = 0) {
 }
 function project(coord) {
   const [x, y] = naturalEarthPoint(coord);
-  const scale = 175;
+  const scale = 190;
   return [450 + x * scale, 300 - y * scale];
 }
 function pathFromGeometry(geometry, projector = project) {
@@ -101,10 +103,12 @@ function labelPoint(feature) {
 }
 const regions = {
   europe: { centerLon: 17, lonSpan: 68, minLat: 35, maxLat: 72, width: 720, height: 440 },
-  oceania: { centerLon: 179, lonSpan: 82, minLat: -50, maxLat: 5, width: 720, height: 440 }
+  africa: { centerLon: -3, lonSpan: 48, minLat: -5, maxLat: 32, width: 440, height: 440 },
+  middleEast: { centerLon: 46, lonSpan: 56, minLat: 12, maxLat: 42, width: 600, height: 420 }
 };
 let europeProjector;
-let oceaniaProjector;
+let africaProjector;
+let middleEastProjector;
 function coordinateInRegion(coord, region) {
   return Math.abs(normalizedLongitude(coord[0] - region.centerLon)) <= region.lonSpan / 2 && coord[1] >= region.minLat && coord[1] <= region.maxLat;
 }
@@ -252,7 +256,7 @@ zoomOutButton.addEventListener('click', () => setMapZoom(mapZoom / 1.25));
 zoomResetButton.addEventListener('click', resetMapView);
 function drawMap(data) {
   byAnswer.clear(); autoAnswers.clear(); fuzzyAnswers.length = 0;
-  features = data.features.filter(f => f.geometry && f.properties?.name);
+  features = data.features.filter(f => f.geometry && f.properties?.name && f.properties['ISO3166-1-Alpha-3'] !== 'ATA');
   features.forEach(f => {
     const name = f.properties.name;
     const code = f.properties['ISO3166-1-Alpha-3'];
@@ -267,9 +271,11 @@ function drawMap(data) {
   });
   drawLayer(mapGroup, project);
   europeProjector = makeRegionProjector(regions.europe);
-  oceaniaProjector = makeRegionProjector(regions.oceania);
+  africaProjector = makeRegionProjector(regions.africa);
+  middleEastProjector = makeRegionProjector(regions.middleEast);
   drawLayer(europeGroup, europeProjector, regions.europe);
-  drawLayer(oceaniaGroup, oceaniaProjector, regions.oceania);
+  drawLayer(africaGroup, africaProjector, regions.africa);
+  drawLayer(middleEastGroup, middleEastProjector, regions.middleEast);
   document.getElementById('score').innerHTML = `0 <small>/ ${answerCount()}</small>`;
   document.getElementById('loading').hidden = true; updateProgress(); applyMapTransform();
 }
@@ -329,7 +335,8 @@ function guess(raw, exactOnly = false) {
   document.querySelectorAll(`[data-country-index="${i}"]`).forEach(path => path.classList.add('guessed'));
   addCountryLabel(labelsGroup, f, f._label, 13);
   if (coordinateInRegion(f.labelCoord, regions.europe)) addCountryLabel(europeLabelsGroup, f, pointObject(europeProjector(f.labelCoord)), 16);
-  if (coordinateInRegion(f.labelCoord, regions.oceania)) addCountryLabel(oceaniaLabelsGroup, f, pointObject(oceaniaProjector(f.labelCoord)), 16);
+  if (coordinateInRegion(f.labelCoord, regions.africa)) addCountryLabel(africaLabelsGroup, f, pointObject(africaProjector(f.labelCoord)), 15);
+  if (coordinateInRegion(f.labelCoord, regions.middleEast)) addCountryLabel(middleEastLabelsGroup, f, pointObject(middleEastProjector(f.labelCoord)), 15);
   showFeedback(result.corrected ? `Corrected to ${f.properties.name} — it’s on the map!` : `That’s it — ${f.properties.name} is on the map!`, 'good'); updateProgress(); input.value = '';
   if (guessed.size === answerCount()) finish(true);
 }
@@ -408,7 +415,7 @@ function finish(won) {
   document.getElementById('finishOverlay').hidden = false;
 }
 function reset() {
-  clearInterval(clock); running = false; remaining = TOTAL_SECONDS; guessed.clear(); mapGroup.innerHTML = ''; labelsGroup.innerHTML = ''; europeGroup.innerHTML = ''; oceaniaGroup.innerHTML = ''; europeLabelsGroup.innerHTML = ''; oceaniaLabelsGroup.innerHTML = ''; byAnswer.clear(); autoAnswers.clear(); fuzzyAnswers.length = 0;
+  clearInterval(clock); running = false; remaining = TOTAL_SECONDS; guessed.clear(); mapGroup.innerHTML = ''; labelsGroup.innerHTML = ''; europeGroup.innerHTML = ''; africaGroup.innerHTML = ''; middleEastGroup.innerHTML = ''; europeLabelsGroup.innerHTML = ''; africaLabelsGroup.innerHTML = ''; middleEastLabelsGroup.innerHTML = ''; byAnswer.clear(); autoAnswers.clear(); fuzzyAnswers.length = 0;
   resetMapView();
   document.getElementById('finishOverlay').hidden = true;
   document.getElementById('startButton').hidden = false;
