@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4ed">
   <title>Worldly — World Countries Quiz</title>
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
   <main class="shell">
@@ -29,9 +29,10 @@
       <div class="map-wrap">
         <div class="world-canvas">
           <svg id="worldMap" viewBox="0 0 900 599" role="img" aria-label="World map showing guessed countries in green. Use the zoom buttons or mouse wheel to zoom, and drag to pan."><rect x="0" y="0" width="900" height="599" class="map-ocean"/><g id="worldViewTransform"><g id="countries"></g><g id="labels"></g></g></svg>
-        <section class="map-insets" aria-label="Magnified map insets">
+        <section class="map-insets" aria-label="Regional map magnifications">
           <article class="map-inset europe-inset"><header>Europe <span>MAGNIFIED</span></header><svg id="europeMap" viewBox="0 0 720 440" role="img" aria-label="Magnified map of Europe"><rect width="720" height="440" class="map-ocean"/><g id="europeCountries"></g><g id="europeLabels"></g></svg></article>
-          <article class="map-inset oceania-inset"><header>Oceania <span>MAGNIFIED</span></header><svg id="oceaniaMap" viewBox="0 0 720 440" role="img" aria-label="Magnified map of Oceania"><rect width="720" height="440" class="map-ocean"/><g id="oceaniaCountries"></g><g id="oceaniaLabels"></g></svg></article>
+          <article class="map-inset africa-inset"><header>West Africa <span>MAGNIFIED</span></header><svg id="africaMap" viewBox="0 0 440 440" role="img" aria-label="Magnified map of West Africa"><rect width="440" height="440" class="map-ocean"/><g id="africaCountries"></g><g id="africaLabels"></g></svg></article>
+          <article class="map-inset middle-east-inset"><header>Middle East <span>MAGNIFIED</span></header><svg id="middleEastMap" viewBox="0 0 600 420" role="img" aria-label="Magnified map of the Middle East"><rect width="600" height="420" class="map-ocean"/><g id="middleEastCountries"></g><g id="middleEastLabels"></g></svg></article>
           <div class="map-legend"><span><i class="swatch guessed"></i> Guessed</span><span><i class="swatch remaining"></i> To find</span><span><i class="swatch outside"></i> Outside quiz</span></div>
           <div class="map-zoom-controls" role="group" aria-label="Map zoom controls">
             <button id="zoomOutButton" type="button" aria-label="Zoom out" title="Zoom out" disabled>−</button>
@@ -49,6 +50,6 @@
   </main>
   <div id="finishOverlay" class="overlay" hidden><div class="result-card"><div class="result-kicker">TIME’S UP</div><h2 id="resultTitle">Nice work.</h2><p id="resultText"></p><button id="playAgain" class="start-button">Play again <span aria-hidden="true">↗</span></button><button id="viewLeaderboardFromResult" class="text-button result-leaderboard-link" type="button" hidden>View leaderboard</button></div></div>
   <div id="leaderboardOverlay" class="overlay leaderboard-overlay" hidden><section class="leaderboard-card" role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle"><header class="leaderboard-heading"><div><div class="eyebrow">YOUR COMPLETED GAMES</div><h2 id="leaderboardTitle">Leaderboard</h2></div><button id="closeLeaderboard" class="leaderboard-close" type="button" aria-label="Close leaderboard">×</button></header><p class="leaderboard-note">Saved in this browser. Fastest completions appear first.</p><div class="leaderboard-table-wrap"><table class="leaderboard-table"><thead><tr><th>#</th><th>Mode</th><th>Time taken</th><th>Completed</th></tr></thead><tbody id="leaderboardRows"></tbody></table><p id="leaderboardEmpty" class="leaderboard-empty" hidden>Complete every country to add your first score.</p></div></section></div>
-  <script src="game.js?v=3"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>
