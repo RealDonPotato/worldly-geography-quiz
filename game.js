@@ -14,9 +14,9 @@ const europeLabelsGroup = document.getElementById('europeLabels');
 const oceaniaLabelsGroup = document.getElementById('oceaniaLabels');
 const input = document.getElementById('guessInput');
 const form = document.getElementById('guessForm');
-const submit = document.getElementById('submitButton');
 const guessed = new Set();
 const byAnswer = new Map();
+const autoAnswers = new Map();
 const fuzzyAnswers = [];
 const playableCodes = new Set(('AFG ALB DZA AND AGO ATG ARG ARM AUS AUT AZE BHS BHR BGD BRB BLR BEL BLZ BEN BTN BOL BIH BWA BRA BRN BGR BFA BDI CPV KHM CMR CAN CAF TCD CHL CHN COL COM COD COG CRI CIV HRV CUB CYP CZE DNK DJI DMA DOM ECU EGY SLV GNQ ERI EST SWZ ETH FJI FIN FRA GAB GMB GEO DEU GHA GRC GRD GTM GIN GNB GUY HTI HND HUN ISL IND IDN IRN IRQ IRL ISR ITA JAM JPN JOR KAZ KEN KIR PRK KOR KWT KGZ LAO LVA LBN LSO LBR LBY LIE LTU LUX MDG MWI MYS MDV MLI MLT MHL MRT MUS MEX FSM MDA MCO MNG MNE MAR MOZ MMR NAM NRU NPL NLD NZL NIC NER NGA MKD NOR OMN PAK PLW PAN PNG PRY PER PHL POL PRT QAT ROU RUS RWA KNA LCA VCT WSM SMR STP SAU SEN SRB SYC SLE SGP SVK SVN SLB SOM ZAF SSD ESP LKA SDN SUR SWE CHE SYR TJK TZA THA TLS TGO TON TTO TUN TUR TKM TUV UGA UKR ARE GBR USA URY UZB VUT VAT VEN VNM YEM ZMB ZWE PSE TWN').split(' '));
 let features = [];
@@ -27,7 +27,7 @@ let gameStartedAt = 0;
 let mapRenderFrame = null;
 const leaderboardStorageKey = 'worldly-geography-leaderboard-v1';
 let leaderboardEntries = readLeaderboard();
-const mapCenter = { x: 600, y: 310 };
+const mapCenter = { x: 450, y: 300 };
 const minMapZoom = 1;
 const maxMapZoom = 8;
 let mapZoom = 1;
@@ -71,8 +71,8 @@ function naturalEarthPoint(coord, centralMeridian = 0) {
 }
 function project(coord) {
   const [x, y] = naturalEarthPoint(coord);
-  const scale = 210;
-  return [600 + x * scale, 310 - y * scale];
+  const scale = 175;
+  return [450 + x * scale, 300 - y * scale];
 }
 function pathFromGeometry(geometry, projector = project) {
   let d = '';
@@ -154,6 +154,18 @@ function drawLayer(group, projector, region = null) {
     path.setAttribute('aria-label', feature.properties.name);
     group.appendChild(path);
   });
+}
+const ignoredAnswerWords = new Set(['a', 'an', 'and', 'the']);
+function normalizedAnswerKey(value) {
+  return norm(value).split(' ').filter(word => !ignoredAnswerWords.has(word)).join('');
+}
+function registerAnswer(answer, feature, acceptWhileTyping = true) {
+  for (const key of new Set([norm(answer), normalizedAnswerKey(answer)])) {
+    if (!key) continue;
+    byAnswer.set(key, feature);
+    if (acceptWhileTyping) autoAnswers.set(key, feature);
+    if (key.length > 3) fuzzyAnswers.push({ key, feature });
+  }
 }
 function clampMapPan() {
   const maxX = mapCenter.x * (mapZoom - 1);
@@ -239,7 +251,7 @@ zoomInButton.addEventListener('click', () => setMapZoom(mapZoom * 1.25));
 zoomOutButton.addEventListener('click', () => setMapZoom(mapZoom / 1.25));
 zoomResetButton.addEventListener('click', resetMapView);
 function drawMap(data) {
-  byAnswer.clear(); fuzzyAnswers.length = 0;
+  byAnswer.clear(); autoAnswers.clear(); fuzzyAnswers.length = 0;
   features = data.features.filter(f => f.geometry && f.properties?.name);
   features.forEach(f => {
     const name = f.properties.name;
@@ -248,12 +260,10 @@ function drawMap(data) {
     f.labelCoord = labelPoint(f);
     const point = project(f.labelCoord); f._label = { x: point[0], y: point[1] };
     if (!f.playable) return;
-    const key = norm(name); byAnswer.set(key, f); fuzzyAnswers.push({ key, feature: f });
-    for (const abbreviation of [code, f.properties['ISO3166-1-Alpha-2'], ...(aliasesByCode[code] || [])].filter(Boolean)) {
-      const answer = norm(abbreviation);
-      byAnswer.set(answer, f);
-      if (answer.length > 3) fuzzyAnswers.push({ key: answer, feature: f });
-    }
+    registerAnswer(name, f);
+    registerAnswer(code, f, false);
+    registerAnswer(f.properties['ISO3166-1-Alpha-2'], f, false);
+    for (const alias of aliasesByCode[code] || []) registerAnswer(alias, f);
   });
   drawLayer(mapGroup, project);
   europeProjector = makeRegionProjector(regions.europe);
@@ -297,9 +307,21 @@ function resolveAnswer(key) {
   if (best > threshold || matches.size !== 1) return null;
   return { feature: [...matches][0], corrected: true };
 }
-function guess(raw) {
-  const key = norm(raw); if (!key) return;
-  const result = resolveAnswer(key);
+function resolveTypedAnswer(raw, exactOnly = false) {
+  const key = norm(raw);
+  const exactFeature = byAnswer.get(key) || byAnswer.get(normalizedAnswerKey(raw));
+  if (exactFeature) return { feature: exactFeature, corrected: false };
+  if (exactOnly) return null;
+  return resolveAnswer(key) || resolveAnswer(normalizedAnswerKey(raw));
+}
+input.addEventListener('input', () => {
+  if (!running || input.value.trim().length < 2) return;
+  const key = norm(input.value);
+  if (autoAnswers.has(key) || autoAnswers.has(normalizedAnswerKey(input.value))) guess(input.value, true);
+});
+function guess(raw, exactOnly = false) {
+  const result = resolveTypedAnswer(raw, exactOnly);
+  if (!norm(raw)) return;
   if (!result) { showFeedback('Not quite — try another country name.', 'bad'); return; }
   const f = result.feature, i = features.indexOf(f);
   if (guessed.has(i)) { showFeedback(`${f.properties.name} is already on the map.`); return; }
@@ -367,14 +389,14 @@ function updateTimer() {
 function start() {
   if (running) return; running = true;
   gameStartedAt = performance.now();
-  document.getElementById('startButton').textContent = 'Game in progress'; document.getElementById('startButton').disabled = true;
+  document.getElementById('startButton').hidden = true;
   document.querySelectorAll('input[name="gameMode"]').forEach(radio => { radio.disabled = true; });
-  input.disabled = false; submit.disabled = false; input.focus(); showFeedback('You’ve got this. Start typing!');
+  form.hidden = false; input.disabled = false; input.focus(); showFeedback('You’ve got this. Start typing!');
   if (selectedMode() === 'timed') clock = setInterval(() => { remaining--; updateTimer(); if (remaining <= 0) finish(false); }, 1000);
 }
 function finish(won) {
   const elapsedMs = Math.max(0, Math.round(performance.now() - gameStartedAt));
-  running = false; clearInterval(clock); input.disabled = true; submit.disabled = true;
+  running = false; clearInterval(clock); input.disabled = true;
   document.querySelector('.result-kicker').textContent = won ? 'ALL COUNTRIES FOUND' : 'TIME’S UP';
   document.getElementById('resultTitle').textContent = won ? 'Every country found!' : 'Nice work.';
   document.getElementById('resultText').textContent = won
@@ -386,12 +408,12 @@ function finish(won) {
   document.getElementById('finishOverlay').hidden = false;
 }
 function reset() {
-  clearInterval(clock); running = false; remaining = TOTAL_SECONDS; guessed.clear(); mapGroup.innerHTML = ''; labelsGroup.innerHTML = ''; europeGroup.innerHTML = ''; oceaniaGroup.innerHTML = ''; europeLabelsGroup.innerHTML = ''; oceaniaLabelsGroup.innerHTML = ''; byAnswer.clear(); fuzzyAnswers.length = 0;
+  clearInterval(clock); running = false; remaining = TOTAL_SECONDS; guessed.clear(); mapGroup.innerHTML = ''; labelsGroup.innerHTML = ''; europeGroup.innerHTML = ''; oceaniaGroup.innerHTML = ''; europeLabelsGroup.innerHTML = ''; oceaniaLabelsGroup.innerHTML = ''; byAnswer.clear(); autoAnswers.clear(); fuzzyAnswers.length = 0;
   resetMapView();
   document.getElementById('finishOverlay').hidden = true;
-  document.getElementById('startButton').innerHTML = 'Start game <span aria-hidden="true">↗</span>'; document.getElementById('startButton').disabled = false;
+  document.getElementById('startButton').hidden = false;
   document.querySelectorAll('input[name="gameMode"]').forEach(radio => { radio.disabled = false; });
-  input.value = ''; input.disabled = true; submit.disabled = true; showFeedback('Press “Start game” when you’re ready.'); updateTimer();
+  input.value = ''; input.disabled = true; form.hidden = true; showFeedback('Start the quiz, then type countries as quickly as you can.'); updateTimer();
   if (window._countryData) drawMap(window._countryData);
 }
 form.addEventListener('submit', e => { e.preventDefault(); if (running) guess(input.value); });
