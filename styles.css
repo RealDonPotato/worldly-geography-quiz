@@ -130,3 +130,54 @@
 .leaderboard-empty{margin:0;padding:28px 12px;text-align:center;color:var(--muted);font-size:13px}
 .result-leaderboard-link{margin:13px auto 0}
 @media(max-width:520px){.leaderboard-card{padding:19px 13px}.leaderboard-table th,.leaderboard-table td{padding:9px 7px;font-size:10px}.leaderboard-table th{font-size:8px}.leaderboard-table .leaderboard-time{font-size:11px}.footer-actions{gap:12px}}
+
+/* World quiz presentation: a centered map canvas with regional zooms overlaid. */
+.gamebar{grid-template-columns:auto minmax(0,1fr) minmax(235px,300px);gap:14px;min-height:54px}
+.stats{grid-column:1;grid-row:1}
+.mode-picker{grid-column:2;grid-row:1;justify-self:center}
+.start-button{grid-column:3;grid-row:1;justify-self:end}
+.guess-form{grid-column:3;grid-row:1;display:grid;grid-template-rows:auto 1fr;gap:3px;align-self:center;width:100%;height:auto;min-width:0;padding:0;border:0;border-radius:0;background:transparent}
+.guess-form[hidden]{display:none}
+.guess-form label{font:500 9px 'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase;color:#7a857e}
+.guess-form input{width:100%;height:34px;padding:0 10px;border:1px solid #aeb8b6;border-radius:3px;background:#fffef6;font:15px 'DM Sans',sans-serif;color:var(--ink)}
+.guess-form input:focus{outline:2px solid #397fbb;outline-offset:1px}
+.map-wrap{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:0!important;padding:0!important;border:0;border-radius:0;background:transparent}
+.world-canvas{grid-column:1;grid-row:1;container-type:size;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background:var(--water)}
+.world-canvas #worldMap{width:100%;height:100%;min-height:0;display:block;touch-action:none;cursor:grab}
+.map-insets{position:absolute;z-index:1;display:block;left:50%;top:50%;right:auto;bottom:auto;width:min(100cqw,150.25cqh);height:min(100cqh,66.55cqw);transform:translate(-50%,-50%);pointer-events:none}
+.map-inset{position:absolute;display:block;min-width:0;min-height:0;width:auto;height:auto;aspect-ratio:1.55;overflow:hidden;border:2px solid #737b79;outline:none;border-radius:0;background:var(--water);box-shadow:none}
+.map-inset header{display:none}
+.map-inset.europe-inset{left:26.3%;top:0;width:23.3%;height:22.3%;}
+.map-inset.oceania-inset{left:.4%;bottom:.3%;width:21%;height:19.2%;}
+.map-inset svg{display:block;width:100%;height:100%;min-height:0;background:var(--water)}
+.map-inset .country-label{font-size:17px;fill:#253d36;stroke:#fff;stroke-width:3px;paint-order:stroke}
+.map-legend{top:10px;right:10px;bottom:auto;z-index:2;box-shadow:none;border:1px solid #67736f;border-radius:2px;background:#fffef4ed;pointer-events:none}
+.map-zoom-controls{left:auto;right:10px;bottom:10px}
+.country{stroke:#99a3a0;stroke-width:1;stroke-dasharray:1.5 2.2;stroke-linecap:round;stroke-linejoin:round}
+.country.non-playable{stroke:#aab1ae;stroke-width:1;stroke-dasharray:1.5 2.2}
+.country.guessed{stroke:#708d67;stroke-width:1.2;stroke-dasharray:1.5 2.2}
+@media(min-width:901px){.game{grid-template-rows:auto 22px minmax(0,1fr) auto}.map-wrap{min-height:0;min-width:0}.gamebar{margin:0}}
+@media(max-width:900px){
+  .gamebar{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:10px 12px;min-height:0}
+  .stats{grid-column:1;grid-row:1}
+  .mode-picker{grid-column:1/-1;grid-row:2;justify-self:center}
+  .start-button,.guess-form{grid-column:2;grid-row:1}
+  .map-wrap{display:block!important;width:100%;height:auto;aspect-ratio:900/599}
+  .world-canvas{width:100%;height:100%}
+  .map-insets{width:100%;height:100%;left:0;top:0;transform:none}
+  .map-inset.europe-inset{left:26.3%;top:0;width:23.3%;height:22.3%}
+  .map-inset.oceania-inset{left:.4%;bottom:.3%;width:21%;height:19.2%}
+  .map-legend{right:6px;top:6px;bottom:auto;padding:5px 7px;font-size:8px;gap:6px}
+  .map-zoom-controls{right:6px;bottom:6px}
+}
+@media(max-width:520px){
+  .gamebar{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto}
+  .stats{grid-column:1;grid-row:1}
+  .start-button,.guess-form{grid-column:2;grid-row:1}
+  .guess-form{width:min(190px,48vw)}
+  .mode-picker{grid-column:1/-1;grid-row:2}
+  .feedback-row{height:auto;min-height:28px}
+  .map-inset.europe-inset{left:26.3%;width:27%;height:22.3%}
+  .map-inset.oceania-inset{width:24%;height:19.2%}
+  .map-legend{right:5px;top:5px;bottom:auto}
+}
